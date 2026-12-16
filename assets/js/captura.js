@@ -1,19 +1,12 @@
-// Captura de contato antes do WhatsApp (pedido da coordenação na reunião de 09/12/2026).
-// 1. Guarda a origem da visita (UTMs e ids de clique do Google e da Meta) na chegada ao site, por 90 dias.
-// 2. Todo link de WhatsApp (botão flutuante, topo, rodapé, faixas e o "Enviar para orçamento" da calculadora)
-//    abre um pop-up com nome, WhatsApp e e-mail. Só depois o WhatsApp abre, com a mesma mensagem e o nome e o e-mail.
-// 3. Cada contato vai ao webhook do Make (planilha do comercial e planilha de backup com as UTMs) e ao dataLayer
-//    (generate_lead, com user_data para as conversões otimizadas do Google e da Meta).
-// O formulário de orçamento usa o mesmo envio (window.Lead.enviar, em orcamento.js).
-// WEBHOOK vazio: nada é enviado, e o WhatsApp abre do mesmo jeito.
 (function () {
   'use strict';
-  var WEBHOOK = ''; // colar aqui a URL do webhook do Make (ex.: https://hook.us2.make.com/xxxx)
+  var WEBHOOK = 'https://hook.us1.make.celonis.com/vcs9n87xr931166nc55uqcrbb6nch37b'; // colar aqui a URL do webhook do Make (ex.: https://hook.us2.make.com/xxxx)
   var FONTE = 'Office Home';
   var PARAMS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid', 'fbclid'];
   var K_ORIGEM = 'oh_origem', K_CONTATO = 'oh_contato', VALIDADE = 90 * 864e5;
   var demo = document.documentElement.hasAttribute('data-demo');
   window.dataLayer = window.dataLayer || [];
+
 
   function ler(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
   function gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* modo privado */ } }
@@ -25,6 +18,7 @@
     return d;
   }
   function emailOk(t) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(t || '').trim()); }
+
 
   // ---------- origem da visita: chegada com campanha sobrescreve; sem campanha, guarda só a primeira entrada
   (function () {
@@ -40,6 +34,7 @@
     }
   })();
 
+
   function origem() {
     var s = ler(K_ORIGEM) || {}, o = {};
     PARAMS.forEach(function (p) { o[p] = s[p] || ''; });
@@ -47,6 +42,7 @@
     o.referrer = s.referrer || '';
     return o;
   }
+
 
   // ---------- envio: sempre as mesmas colunas, na mesma ordem, para a planilha
   function enviar(d) {
@@ -67,6 +63,7 @@
     Object.keys(o).forEach(function (k) { reg[k] = o[k]; });
     reg.data_iso = agora.toISOString();
 
+
     gravar(K_CONTATO, { nome: reg.nome, telefone: reg.telefone, email: reg.email });
     window.dataLayer.push({
       event: 'generate_lead', form_id: reg.origem_clique, fonte: FONTE, page_path: location.pathname,
@@ -79,10 +76,13 @@
     try { fetch(WEBHOOK, { method: 'POST', body: corpo, mode: 'no-cors', keepalive: true }); return true; } catch (e) { return false; }
   }
 
+
   window.Lead = { enviar: enviar, origem: origem, fonte: FONTE, mascara: mascara, emailOk: emailOk, contato: function () { return ler(K_CONTATO) || {}; } };
+
 
   // ---------- pop-up antes do WhatsApp
   var cap = null, destino = '', clique = '', voltaFoco = null;
+
 
   function monta() {
     cap = document.createElement('div');
@@ -120,6 +120,7 @@
     f.addEventListener('submit', conclui);
   }
 
+
   function abre(href, origemClique) {
     if (!cap) monta();
     destino = href; clique = origemClique;
@@ -135,12 +136,14 @@
     (f.elements.nome.value ? cap.querySelector('#cap-titulo') : f.elements.nome).focus();
   }
 
+
   function fecha() {
     if (!cap || cap.hidden) return;
     cap.hidden = true;
     document.documentElement.classList.remove('cap-aberto');
     if (voltaFoco && voltaFoco.focus) voltaFoco.focus();
   }
+
 
   function conclui(e) {
     e.preventDefault();
@@ -154,6 +157,7 @@
     if (falta.length) { erro.textContent = 'Preencha: ' + falta.join(', ') + '.'; erro.hidden = false; f.querySelector('.invalido').focus(); return; }
     erro.hidden = true;
 
+
     var url = new URL(destino, location.href);
     var texto = url.searchParams.get('text') || ('Olá! Vim pelo site da ' + FONTE + ' e quero um orçamento de piso elevado.');
     if (!el.site.value) {
@@ -165,6 +169,7 @@
     var w = window.open(final, '_blank');
     if (w) w.opener = null; else location.href = final;
   }
+
 
   // todo link de WhatsApp passa pelo pop-up (sem JS, o link abre o WhatsApp direto)
   document.addEventListener('click', function (e) {
